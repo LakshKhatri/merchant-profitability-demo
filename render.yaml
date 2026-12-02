@@ -1,0 +1,45 @@
+# Creates NEW demo resources only. Review the Free plans before applying.
+services:
+  - type: web
+    name: merchant-profitability-demo
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix backend && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
+    startCommand: npm run start:demo --prefix backend
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_MODE
+        value: hosted-demo
+      - key: DB_SSL
+        value: render-internal
+      - key: DB_HOST
+        fromDatabase:
+          name: merchant-profitability-demo-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: merchant-profitability-demo-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: merchant-profitability-demo-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: merchant-profitability-demo-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: merchant-profitability-demo-db
+          property: password
+databases:
+  - name: merchant-profitability-demo-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "18"
+    databaseName: merchant_intelligence_demo
+    user: merchant_intelligence_demo
+    ipAllowList: []
