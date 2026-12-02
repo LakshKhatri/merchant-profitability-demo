@@ -2,62 +2,79 @@
 
 Milestones 1 through 6: a local React + Vite (JavaScript) dashboard powered by Node.js + Express profitability calculations, PostgreSQL storage, and CSV import/export, verified in a real browser.
 
-The project uses synthetic merchant/payment data to calculate fee revenue minus attributable costs, identify loss-making merchants, explain loss drivers, simulate pricing changes, and export comparisons. Monthly aggregates persist in PostgreSQL. CSV imports include a validated preview and explicit confirmation. Deployment preparation is available below; public hosting is pending account access. Authentication, saved scenarios, and academic submission materials remain deferred.
+The project uses synthetic merchant/payment data to calculate fee revenue minus attributable costs, identify loss-making merchants, explain loss drivers, simulate pricing changes, and export comparisons. Monthly aggregates persist in PostgreSQL. CSV imports include a validated preview and explicit confirmation. The public Render demo is live and verified; its URL and expiry are below. Authentication, saved scenarios, and academic submission materials remain deferred.
 
-## Public deployment — prepared locally, not live
+## Public deployment - live and verified
 
-**As of 2026-12-03 (Asia/Calcutta), there is no public dashboard URL.** No hosted database or web service has been created. Render is not connected in this session and its dashboard requires sign-in. No compatible hosting credentials/CLI session were found. The available Sites host runs Workers/static assets, which cannot directly run this Express/node-postgres server. A public deployment and HTTPS browser verification still require authorized Render access and a connected source repository.
+**Live HTTPS dashboard:** https://merchant-profitability-demo-gr4f.onrender.com
 
-The chosen setup is one **Render Node web service** plus one **separate Render Postgres demo database**, both explicitly Free in [render.yaml](render.yaml). Express serves `frontend/dist` and `/api` on the same origin. React uses relative `/api` URLs; the public app needs neither Vite nor a localhost proxy. The development ports/proxy remain unchanged. See [Render's Express guide](https://render.com/docs/deploy-node-express-app) and [Blueprint reference](https://render.com/docs/blueprint-spec).
+Verified on **2026-12-03 (Asia/Calcutta)** in a real browser. The dashboard/API use one public origin with a separate hosted PostgreSQL database; neither the professor's laptop nor the hosted app depends on your local services.
 
-### Publish after connecting an account
+- **Original October 2026 portfolio:** 12 merchants, INR 154,000 fee revenue, INR 128,900 costs, INR 25,100 contribution, 16.30% margin, and 5 loss-making merchants.
+- **Amber Thread:** stored contribution -INR 550. Simulating **2.25%** gives **INR 1,150**, an improvement of **INR 1,700**, with costs unchanged at INR 14,150. A real page refresh confirmed the stored figure is still -INR 550.
+- The public Edge test passed template download, valid import preview, both CSV exports against screen values, unchanged full merchant/portfolio responses, and same-origin network checks. Saving is disabled server-side: direct save requests return **403 / IMPORT_DISABLED** and Confirm import is disabled. Previews do not issue a save token.
+- **Database expires: 2 January 2027 at 1:18 AM IST** (Render's exact timestamp: `2027-01-01T19:48:40.316987Z`). Recheck the expiry in Render if the plan changes.
 
-1. Install/connect **Render** in ChatGPT, authorize the intended workspace, and make the project source available in a GitHub/GitLab repository that Render can read. A clean deployment source ZIP is prepared at `artifacts/merchant-profitability-demo-source.zip`; extract it and upload its contents to a new private repository. It excludes `.env`, dependencies, logs, browser downloads, build outputs, and local database data. No repository was created or pushed in this session. Do not upload the whole working folder or any database password.
-2. In Render, choose **New > Blueprint**, select that repository, and use the root `render.yaml`. Review **both** resources: `merchant-profitability-demo` (Free Node web service) and `merchant-profitability-demo-db` (Free PostgreSQL 18), in Singapore. Use new resource names if those names already exist; update all matching `fromDatabase` references together. Do not reuse an unrelated database. If either resource requires payment or the Free allowance is unavailable, stop and approve a hosting alternative before proceeding.
-3. Leave the service root at the repository root. The Blueprint runs:
+### Short public demonstration
 
-   ```text
-   Build: npm ci --prefix backend && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
-   Start: npm run start:demo --prefix backend
-   Health check: /api/ready
-   ```
+1. Open the HTTPS link a few minutes before presenting. Point out the 12 merchants and INR 25,100 portfolio contribution.
+2. Choose **Loss-making**, leave search empty, and click **Export filtered results CSV**. It contains the five displayed losses.
+3. Open **Amber Thread** and read the exact INR 550 shortfall under Rule-based insights.
+4. Enter **2.25** in Proposed fee rate (%) and click **Simulate**. Show -INR 550 before, INR 1,150 after, and +INR 1,700 change. Click **Export simulator comparison CSV**.
+5. Refresh the page and open Amber Thread again: its recorded contribution remains -INR 550.
+6. Download the CSV template, choose it under CSV file, and click Preview CSV. Show **1 valid of 1 rows** and the shared-demo saving restriction. All public previews are safe for the shared portfolio.
 
-4. Render injects `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` from the **new hosted database**, plus `NODE_ENV=production`, `DB_MODE=hosted-demo`, and `DB_SSL=render-internal`. Database/user are both `merchant_intelligence_demo`; local `merchant_intelligence` is rejected in hosted mode. Node is pinned by `.node-version`. Credentials stay in the host's server environment; no `VITE_` credentials or public database URLs are needed. External DB access is denied by `ipAllowList: []`.
-5. Startup explicitly applies the existing versioned migration and insert-only seed to that hosted database, then verifies **all 12 fixture records exactly**, not just totals. Restarts repeat the checks without overwriting existing records. Unexpected data causes startup to fail for investigation; it is never reset. This is specific to `start:demo`. Local `dev`/`start` still do not migrate or seed on startup. The production listener binds `0.0.0.0` on Render's assigned `PORT`; it refuses local database mode or a missing frontend build.
-6. After deployment becomes healthy, copy the **actual HTTPS URL shown by Render**. Open it in a real browser and run the verification below. No placeholder hostname in this document is a live deployment.
-
-The hosted DB configuration intentionally supports Render hosts only. Private-network connections use encrypted TLS with a self-signed certificate (`render-internal`); external Render endpoints require verified TLS (`verify-full`) and are blocked by the supplied network allowlist. Render's provider-managed default role may have database/role-management permissions or memberships; hosted checks reject superuser/replication/bypass-RLS while local mode retains its stricter no-create/no-membership checks. Actual hosted role attributes, migration permissions, TLS connectivity, and platform acceptance of the Blueprint remain unverified until provisioned. See [Render's connection documentation](https://render.com/docs/postgresql-creating-connecting).
-
-### Public import protection and demonstrating imports
-
-Every app running with `NODE_ENV=production` **rejects `POST /api/csv/import` with HTTP 403 / `IMPORT_DISABLED` before body parsing or repository writes**. There is no browser admin password or hidden override. `/api/config` exposes only whether saving is enabled. The UI explains the shared demo policy and disables **Confirm import**, including when the policy cannot be loaded. Templates and valid/invalid previews still work, but public previews never issue save tokens. Simulations and both exports remain available. The deployed portfolio therefore stays at its original 12 merchants through application interactions.
-
-For the professor, demonstrate downloading the template, a field-specific invalid preview, a valid preview, and the disabled save control on the public link. To demonstrate an actual save, use the existing isolated local browser workflow with both development services running:
+To demonstrate a successful save without changing either portfolio, start the local development services, then run the isolated workflow:
 
 ```powershell
 Set-Location 'C:\Software Project\frontend'
 npm.cmd run test:e2e -- tests/csv.spec.js --headed --workers=1
 ```
 
-Use `--debug` as well to step through the interactions. This creates and cleans up a fresh random test schema, imports there, verifies refreshed totals and duplicate rejection, and leaves your local portfolio unchanged. Do not switch the shared deployment out of production mode to demonstrate saving.
+Add `--debug` to step through. This test creates and owner-checks cleanup of a fresh random schema. Keep the public app in production mode so anonymous visitors cannot save imports.
 
-### Public verification and short presentation sequence
+### Hosting configuration and operational details
 
-Once Render supplies a real URL, run this read-only Edge verification (replace the example with that URL):
+Private source repository: https://github.com/LakshKhatri/merchant-profitability-demo, branch **main**. All 57 original ZIP files were checked before pushing, preserving the backend/frontend directory structure. Local `.env` files, credentials, dependencies, browser artifacts, and database data were excluded. The local deployment checkout is `deployments/merchant-profitability-demo-20261203-005032`; `artifacts/deployment-progress.json` records non-secret resource IDs for resuming management. The original ZIP remains an unchanged preparation snapshot, not a new database backup.
+
+Render workspace: **My Workspace**. Blueprint: `exs-dc87c1vb9u1s73frov5g`. It was created using the repository's `render.yaml`, validated by Render, and reviewed for exactly two new Free resources before approval:
+
+| Resource | Render name / ID | Plan |
+| --- | --- | --- |
+| Node web service | `merchant-profitability-demo-gr4f` / `srv-dc87cgtg1s2s738vmhhg` | Free |
+| Separate PostgreSQL 18 database | `merchant-profitability-demo-db-gr4f` / `dpg-dc87c5tg1s2s738vlddg-a` | Free |
+
+Render appended the `gr4f` suffix when planning new resources. Retain the existing Blueprint/resource IDs; do not create duplicates or adopt unrelated resources on subsequent work. Blueprint auto-sync is disabled; the web service currently deploys commits on main automatically. Source updates therefore can trigger a web-service rebuild even when the Blueprint itself does not sync.
+
+The service uses these commands from the repository root:
+
+```text
+Build: npm ci --prefix backend && npm ci --prefix frontend --include=dev && npm run build --prefix frontend
+Start: npm run start:demo --prefix backend
+Health check: /api/ready
+```
+
+Node **24.16.0** is pinned by `.node-version`. Express serves `frontend/dist` and `/api` together, binding `0.0.0.0` on Render's assigned PORT. Vite's proxy is used only during local development. Hosted startup successfully applied the existing checksum-protected migration, performed the insert-only seed, and verified every original fixture record. Startup refuses unexpected stored data instead of resetting or overwriting it.
+
+Render injects DB_HOST/PORT/NAME/USER/PASSWORD server-side from the separate hosted database, with NODE_ENV=production, DB_MODE=hosted-demo, and DB_SSL=render-internal. Database and user are both `merchant_intelligence_demo`. Production refuses the original local database and a missing frontend build. No VITE_ secret or browser database credential is used. Private-network encrypted TLS uses Render's self-signed certificate; external Render endpoints require verified TLS. The database's empty IP allowlist blocks external connections. Local strict role checks remain unchanged; hosted managed roles may have create/database management permissions or memberships, but superuser/replication/bypass-RLS are rejected. The hosted readiness check and successful fixture verification confirm that the configured runtime checks pass.
+
+GitHub CLI is authenticated as **LakshKhatri**. Render CLI authorization and a Render **Git Deployment Credential** for that private repository were both required; GitHub App repository access alone did not resolve the initial connection failure. For another setup, connect the intended Git account under [Render Account Settings](https://dashboard.render.com/u/settings), then create a Blueprint from a new private source repository and review both plans before deployment. Do not paste passwords/tokens into chat or commit them to the source.
+
+### Repeat public verification
 
 ```powershell
 Set-Location 'C:\Software Project\frontend'
-$env:DEMO_BASE_URL = 'https://YOUR-ACTUAL-SERVICE.onrender.com'
+$env:DEMO_BASE_URL = 'https://merchant-profitability-demo-gr4f.onrender.com'
 try { npm.cmd run test:demo } finally { Remove-Item Env:DEMO_BASE_URL }
 ```
 
-This test requires public HTTPS and fails instead of skipping when the URL is missing. It checks the actual server without API interception: all five expected portfolio figures, backend/database readiness, same-origin requests, template/preview, disabled confirmation, two denied save attempts, five filtered CSV records, Amber Thread's loss explanation, 2.25% simulation, exact comparison CSV values, and identical full merchant/portfolio responses afterward. The save attempts use missing/forged tokens and cannot perform a legitimate import even against a misconfigured app. **This public test has not passed yet: no public URL exists.** A corresponding local browser test has passed against Express serving the real production build and the local PostgreSQL portfolio, with all operations read-only.
+Result: **1 public HTTPS browser test passed** in real headless Microsoft Edge, without API interception. It verifies expected portfolio figures, loss explanation, simulation, exact CSV values, a successful preview, two denied save attempts, unchanged stored data, and no cross-origin application requests. An additional interactive browser run refreshed the page after simulation and verified Amber's stored figures unchanged. No application-code changes were needed for the first successful deployment. The preceding local preparation checks passed 50 backend tests, 11 PostgreSQL checks (12 entries including parent), 21 browser tests, and the production build; they are historical local results, distinct from the public test.
 
-For the presentation: open the public link a few minutes beforehand; show **12 merchants / INR 154,000 revenue / INR 128,900 costs / INR 25,100 contribution / 5 losses**. Filter **Loss-making**, export those five rows, open **Amber Thread**, and point out its **INR 550 shortfall**. Simulate **2.25%**: contribution changes from **-INR 550 to INR 1,150**, an increase of **INR 1,700**, with **INR 14,150 costs unchanged**. Export the comparison, refresh, and show that the recorded loss remains **-INR 550**. Finish with a CSV preview and the shared-demo save protection.
+### Costs and limits
 
-### Costs and expiry
+Both provisioned resources report **Free** compute plans; no paid plan or upgrade was selected. Render's Free web service sleeps after 15 idle minutes and may take about a minute to wake, so open the link before the presentation. Free Postgres is limited to 1 GB and expires after 30 days; this instance's actual expiry is above. Render deletes an expired database after a further 14-day upgrade grace period. Usage allowances and bandwidth/build overages still apply to the account: approve any paid plan or billable usage before changing resources. [Free plan limits](https://render.com/docs/free), [Blueprint documentation](https://render.com/docs/infrastructure-as-code), [PostgreSQL connections](https://render.com/docs/postgresql-creating-connecting).
 
-No hosting resources or charges were created. The proposed compute plans are Free, subject to account availability and limits. Render documents **15-minute idle spin-down**, a cold start of about a minute, **750 shared Free instance hours/month**, and Free Postgres expiry **30 days after creation** (1 GB; one active Free database per workspace). It deletes an expired database after a further 14-day upgrade grace period. Bandwidth/build overages can be charged when a payment method is present; review account spend controls and stop for approval before any paid plan or potential additional charge. Without a payment method, usage exhaustion can suspend service/builds instead. Confirm the current plans in the account before provisioning. There is no deployment creation date yet, so no actual expiry date can be quoted. [Render Free plan limits](https://render.com/docs/free).
+No academic submission materials were created.
 
 ## Professor demo — click by click (Milestone 6)
 
@@ -78,7 +95,7 @@ For a repeatable full import rehearsal without changing the local portfolio, run
 
 ## Current local verification after deployment preparation
 
-On **2026-12-03 (Asia/Calcutta)**: **50 backend tests passed**, **11 PostgreSQL integration checks passed (12 Node entries including parent)**, **21 real Edge browser tests passed**, and **production build passed**. Production-mode browser QA verified one local Express origin, import protection, simulations, both exports, and unchanged stored data. The original 12 local records remain exact and no random test schemas remain. Public hosting, its database/TLS/migrations, and public HTTPS browser checks are still blocked on account/source access; these local results do not establish a live deployment.
+On **2026-12-03 (Asia/Calcutta)**: **50 backend tests passed**, **11 PostgreSQL integration checks passed (12 Node entries including parent)**, **21 real Edge browser tests passed**, and **production build passed**. Production-mode browser QA verified one local Express origin, import protection, simulations, both exports, and unchanged stored data. The original 12 local records remain exact and no random test schemas remain. These local checks preceded the successful public deployment; see its separate public verification above.
 
 ## Requirements
 
@@ -453,6 +470,6 @@ README.md
 
 ## Scope and references
 
-Authentication, saved scenarios, additional reporting periods, and academic submission materials are deferred. Public deployment is prepared but blocked on hosting account and source repository access; see the deployment section above. The pure calculation modules do not depend on PostgreSQL or Express. See `PROJECT_STATUS.md` for completed checks and proposed next steps.
+Authentication, saved scenarios, additional reporting periods, and academic submission materials are deferred. The public deployment is live with import saves disabled; see its URL, verification and expiry above. The pure calculation modules do not depend on PostgreSQL or Express. See `PROJECT_STATUS.md` for completed checks and proposed next steps.
 
 Configuration references: [Vite server options](https://vite.dev/config/server-options), [Vite environment variables](https://vite.dev/guide/env-and-mode), and [Express routing](https://expressjs.com/en/5x/starter/basic-routing/).
